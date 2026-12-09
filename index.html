@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>形狀工作台｜將軍澳培智學校</title>
+<!-- sen-shape-studio-v1.0-pages -->
+<meta name="sen-build" content="sen-shape-studio-v1.0-pages">
+<meta name="description" content="SEN 中度形狀工作台 三角長方正方圓橢圓">
+<script>window.__SEN_SHAPE_MARKER='sen-shape-studio-v1.0-pages';</script>
+<style>
+  :root {
+    --bg: #e8f4ff;
+    --panel: #ffffff;
+    --ink: #1a2b3c;
+    --muted: #5a6b7c;
+    --primary: #2b7fff;
+    --danger: #e11d48;
+    --ok: #16a34a;
+    --grid: 40px;
+    --hit: 72px;
+    --radius: 16px;
+    --shadow: 0 8px 24px rgba(20,40,80,.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; height: 100dvh; overflow: hidden;
+    font-family: "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", sans-serif;
+    color: var(--ink); background: var(--bg);
+    user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button { font-family: inherit; }
+
+  .screen {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    padding: 12px; gap: 10px;
+  }
+  .screen.on { display: flex; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border-radius: var(--radius);
+    padding: 8px 12px; box-shadow: var(--shadow); flex-shrink: 0;
+  }
+  .topbar img.logo { width: 44px; height: 44px; object-fit: contain; }
+  .topbar h1 { margin: 0; font-size: 1.25rem; flex: 1; }
+  .pill {
+    border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800;
+    background: #eef5ff; color: var(--primary); font-size: .95rem; cursor: pointer;
+  }
+  .pill.danger { background: #ffe4e6; color: var(--danger); }
+  .pill.ok { background: #dcfce7; color: var(--ok); }
+  .pill.ghost { background: #f1f5f9; color: var(--muted); }
+  .pill.on { outline: 3px solid var(--primary); }
+
+  .hero {
+    flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0;
+  }
+  .card-grid {
+    flex: 1; min-height: 0; overflow: auto;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px; align-content: start; padding: 4px;
+  }
+  .id-card, .lvl-card, .mode-card {
+    background: var(--panel); border: 3px solid #dbeafe; border-radius: 18px;
+    padding: 14px 10px; text-align: center; cursor: pointer;
+    box-shadow: var(--shadow); min-height: 120px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  }
+  .id-card:active, .lvl-card:active, .mode-card:active { transform: scale(.97); }
+  .id-card .av {
+    width: 72px; height: 72px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 2.2rem;
+    border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+  }
+  .id-card .name, .lvl-card .name, .mode-card .name { font-size: 1.15rem; font-weight: 900; }
+  .lvl-card .desc, .mode-card .desc { font-size: .9rem; color: var(--muted); }
+  .lvl-card[data-lvl="beginner"] { border-color: #86efac; }
+  .lvl-card[data-lvl="mid"] { border-color: #93c5fd; }
+  .lvl-card[data-lvl="high"] { border-color: #fcd34d; }
+
+  .hint {
+    text-align: center; color: var(--muted); font-size: 1rem; font-weight: 700;
+  }
+
+  /* ===== STUDIO ===== */
+  #studio { padding: 8px; gap: 8px; }
+  #studio .workspace {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: 148px 1fr; gap: 8px;
+  }
+  @media (max-width: 900px) {
+    #studio .workspace { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    #side { flex-direction: row; flex-wrap: wrap; max-height: 38%; overflow: auto; }
+    .shape-btn { width: 88px; }
+  }
+
+  #side {
+    background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto;
+  }
+  .side-label {
+    font-size: .85rem; font-weight: 900; color: var(--muted);
+    background: #f1f5f9; border-radius: 8px; padding: 4px 8px; text-align: center;
+  }
+  .shape-btn {
+    border: 3px solid #e2e8f0; background: #fff; border-radius: 14px;
+    min-height: var(--hit); padding: 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .shape-btn:active { transform: scale(.96); }
+  .shape-btn svg { width: 44px; height: 44px; display: block; }
+  .shape-btn span { font-weight: 900; font-size: .95rem; }
+  .shape-btn[data-type="triangle"] { border-color: #fb923c; }
+  .shape-btn[data-type="rect"] { border-color: #60a5fa; }
+  .shape-btn[data-type="square"] { border-color: #f87171; }
+  .shape-btn[data-type="circle"] { border-color: #34d399; }
+  .shape-btn[data-type="ellipse"] { border-color: #a78bfa; }
+
+  .color-row, .tool-row {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  }
+  .color-dot {
+    width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer;
+  }
+  .color-dot.on { box-shadow: 0 0 0 3px var(--primary); transform: scale(1.08); }
+  .tool-btn {
+    flex: 1; min-width: 56px; min-height: 52px; border-radius: 12px;
+    border: 2px solid #cbd5e1; background: #f8fafc; font-weight: 900; cursor: pointer;
+  }
+  .tool-btn.on { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+  .tool-btn.danger { background: #fff1f2; border-color: #fecdd3; color: var(--danger); }
+  .tool-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  #stage-wrap {
+    position: relative; background: #fff; border-radius: var(--radius);
+    box-shadow: var(--shadow); min-height: 0; overflow: hidden;
+    border: 3px solid #dbeafe;
+  }
+  #canvas-area {
+    position: absolute; inset: 0; overflow: hidden; touch-action: none;
+  }
+  #canvas-area.grid-on {
+    background-color: #fafcff;
+    background-image:
+      linear-gradient(to right, rgba(43,127,255,.18) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(43,127,255,.18) 1px, transparent 1px);
+    background-size: var(--grid) var(--grid);
+  }
+  #task-bar {
+    position: absolute; left: 10px; right: 10px; top: 10px; z-index: 20;
+    background: rgba(255,255,255,.95); border: 2px solid #93c5fd; border-radius: 14px;
+    padding: 8px 12px; display: none; align-items: center; gap: 10px;
+    box-shadow: var(--shadow);
+  }
+  #task-bar.on { display: flex; }
+  #task-preview {
+    width: 88px; height: 64px; border-radius: 10px; border: 2px dashed #94a3b8;
+    background: #f8fafc; position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  #task-text { flex: 1; font-weight: 900; font-size: 1.05rem; }
+  #task-check {
+    min-height: 52px; padding: 0 16px; border: 0; border-radius: 12px;
+    background: var(--ok); color: #fff; font-weight: 900; font-size: 1.05rem; cursor: pointer;
+  }
+
+  .shape-el {
+    position: absolute; cursor: grab; touch-action: none;
+    transform-origin: center center;
+  }
+  .shape-el.selected {
+    outline: 3px solid var(--primary);
+    outline-offset: 4px;
+    z-index: 50 !important;
+  }
+  .shape-el svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .shape-el .svg-shape { stroke: rgba(0,0,0,.15); stroke-width: 2; }
+  .vtx {
+    position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+    border-radius: 50%; background: #fff; border: 3px solid var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 60; cursor: move;
+    display: none;
+  }
+  body.lvl-high .shape-el.selected[data-type="triangle"] .vtx { display: block; }
+
+  .fill-red { fill: #ef4444; } .fill-orange { fill: #f97316; }
+  .fill-yellow { fill: #eab308; } .fill-green { fill: #22c55e; }
+  .fill-blue { fill: #3b82f6; } .fill-purple { fill: #a855f7; }
+  .bg-red { background: #ef4444; } .bg-orange { background: #f97316; }
+  .bg-yellow { background: #eab308; } .bg-green { background: #22c55e; }
+  .bg-blue { background: #3b82f6; } .bg-purple { background: #a855f7; }
+
+  /* plot dots for 3-point mode */
+  .plot-dot {
+    position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border-radius: 50%; background: var(--primary); border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2); pointer-events: none; z-index: 5;
+  }
+
+  .footer {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: .8rem; color: var(--muted); padding: 2px 8px;
+  }
+  .footer img { width: 22px; height: 22px; }
+
+  /* overlays */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(15,23,42,.45);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .overlay.on { display: flex; }
+  .modal {
+    background: #fff; border-radius: 20px; padding: 20px; width: min(420px, 100%);
+    text-align: center; box-shadow: var(--shadow);
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 1.4rem; }
+  .modal p { margin: 0 0 16px; color: var(--muted); font-weight: 700; }
+  .modal .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .modal .big {
+    min-width: 120px; min-height: 56px; border: 0; border-radius: 14px;
+    font-weight: 900; font-size: 1.1rem; cursor: pointer;
+  }
+  .modal .big.yes { background: var(--danger); color: #fff; }
+  .modal .big.no { background: #e2e8f0; color: var(--ink); }
+  .modal .big.go { background: var(--primary); color: #fff; }
+
+  #toast {
+    position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
+    background: rgba(15,23,42,.9); color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-weight: 800; display: none; z-index: 120; max-width: 90%;
+  }
+  #toast.on { display: block; }
+
+  /* cert print */
+  #cert-print-root {
+    display: none; position: fixed; inset: 0; background: #fff; z-index: 200;
+    padding: 24px; overflow: auto;
+  }
+  #cert-print-root.show { display: flex; align-items: center; justify-content: center; }
+  .cert-sheet {
+    width: 297mm; max-width: 100%; aspect-ratio: 297/210;
+    border: 8px solid gold; border-radius: 12px; padding: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: linear-gradient(180deg, #fffbeb, #fff);
+  }
+  .cert-sheet.silver { border-color: #94a3b8; }
+  .cert-sheet.bronze { border-color: #b45309; }
+  .cert-sheet h2 { margin: 0; font-size: 2rem; }
+  .cert-sheet .meta { font-size: 1.2rem; font-weight: 800; }
+  @media print {
+    body * { visibility: hidden !important; }
+    #cert-print-root, #cert-print-root * { visibility: visible !important; }
+    #cert-print-root { display: flex !important; position: static !important; }
+  }
+
+  body.mode-plot #side .shape-btn,
+  body.mode-plot #side .size-tools,
+  body.mode-plot #side .rot-tools { display: none !important; }
+  body.lvl-beginner .size-tools,
+  body.lvl-beginner .rot-tools,
+  body.lvl-beginner .wh-tools { display: none !important; }
+  body.lvl-mid .wh-tools,
+  body.lvl-high .wh-tools { display: flex !important; }
+  body.lvl-mid .side-label.wh-tools,
+  body.lvl-high .side-label.wh-tools { display: block !important; }
+  .wh-tools { display: none; }
+  /* plot：只留色+清 */
+  body.mode-plot .side-label:not(.keep-plot),
+  body.mode-plot .color-row { }
+  body.mode-plot .size-tools,
+  body.mode-plot .rot-tools,
+  body.mode-plot .wh-tools { display: none !important; }
+</style>
+</head>
+<body>
+<!-- BOOT: identity -->
+<section id="boot-id" class="screen on" aria-label="選身份">
+  <div class="topbar">
+    <img class="logo" src="assets/puichi-logo.png" alt="校徽">
+    <h1>形狀工作台</h1>
+    <button type="button" class="pill ghost" id="btnMuteBoot" title="聲音">🔊</button>
+  </div>
+  <p class="hint">揀一個身份卡（唔使打字）</p>
+  <div class="hero"><div class="card-grid" id="idGrid"></div></div>
+  <div class="footer">
+    <img src="assets/puichi-logo.png" alt="">
+    <span>將軍澳培智學校 · 數學／電腦科 · © <span class="yr"></span></span>
+  </div>
+</section>
+
+<!-- BOOT: level -->
+<section id="boot-lvl" class="screen" aria-label="選程度">
+  <div class="topbar">
+    <img class="logo" src="assets/puichi-logo.png" alt="校徽">
+    <h1>揀程度</h1>
+    <button type="button" class="pill ghost" id="btnBackId">返回</button>
+  </div>
+  <div class="hero">
+    <div class="card-grid" style="grid-template-columns: repeat(3, minmax(140px,1fr));">
+      <button type="button" class="lvl-card" data-lvl="beginner">
+        <div class="av" style="font-size:2.5rem">🌱</div>
+        <div class="name">初</div>
+        <div class="desc">一點出形 · 拖一拖 · 上色</div>
+      </button>
+      <button type="button" class="lvl-card" data-lvl="mid">
+        <div class="av" style="font-size:2.5rem">🌿</div>
+        <div class="name">中</div>
+        <div class="desc">大中小 · 轉90° · 變長闊</div>
+      </button>
+      <button type="button" class="lvl-card" data-lvl="high">
+        <div class="av" style="font-size:2.5rem">🌳</div>
+        <div class="name">高</div>
+        <div class="desc">改三角頂 · 任務 · 點格畫三角</div>
+      </button>
+    </div>
+  </div>
+  <div class="footer"><img src="assets/puichi-logo.png" alt=""><span>將軍澳培智學校</span></div>
+</section>
+
+<!-- BOOT: mode -->
+<section id="boot-mode" class="screen" aria-label="選模式">
+  <div class="topbar">
+    <img class="logo" src="assets/puichi-logo.png" alt="校徽">
+    <h1>點樣玩</h1>
+    <button type="button" class="pill ghost" id="btnBackLvl">返回</button>
+  </div>
+  <div class="hero">
+    <div class="card-grid" id="modeGrid">
+      <button type="button" class="mode-card" data-mode="free">
+        <div style="font-size:2.4rem">🎨</div>
+        <div class="name">自由拼砌</div>
+        <div class="desc">自己整圖形</div>
+      </button>
+      <button type="button" class="mode-card" data-mode="task">
+        <div style="font-size:2.4rem">⭐</div>
+        <div class="name">跟做任務</div>
+        <div class="desc">睇範例 · 做出嚟</div>
+      </button>
+      <button type="button" class="mode-card" data-mode="plot" id="modePlotCard">
+        <div style="font-size:2.4rem">📐</div>
+        <div class="name">點格畫三角</div>
+        <div class="desc">撳格 3 下（高組）</div>
+      </button>
+    </div>
+  </div>
+  <div class="footer"><img src="assets/puichi-logo.png" alt=""><span>將軍澳培智學校</span></div>
+</section>
+
+<!-- STUDIO -->
+<section id="studio" class="screen" aria-label="工作台">
+  <div class="topbar">
+    <img class="logo" src="assets/puichi-logo.png" alt="校徽">
+    <h1 id="studioTitle">形狀工作台</h1>
+    <span class="pill on" id="whoPill">同學</span>
+    <span class="pill" id="lvlPill">初</span>
+    <button type="button" class="pill ghost" id="btnMute" title="聲音">🔊</button>
+    <button type="button" class="pill ghost" id="btnGridToggle">方格</button>
+    <button type="button" class="pill ghost" id="btnHome">主頁</button>
+  </div>
+  <div class="workspace">
+    <aside id="side">
+      <div class="side-label">圖形</div>
+      <button type="button" class="shape-btn" data-type="triangle" data-say="三角形">
+        <svg viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" class="fill-orange"/></svg>
+        <span>三角</span>
+      </button>
+      <button type="button" class="shape-btn" data-type="rect" data-say="長方形">
+        <svg viewBox="0 0 100 100"><rect x="10" y="28" width="80" height="44" rx="2" class="fill-blue"/></svg>
+        <span>長方</span>
+      </button>
+      <button type="button" class="shape-btn" data-type="square" data-say="正方形">
+        <svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" rx="2" class="fill-red"/></svg>
+        <span>正方</span>
+      </button>
+      <button type="button" class="shape-btn" data-type="circle" data-say="圓形">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" class="fill-green"/></svg>
+        <span>圓形</span>
+      </button>
+      <button type="button" class="shape-btn" data-type="ellipse" data-say="橢圓形">
+        <svg viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="42" ry="28" class="fill-purple"/></svg>
+        <span>橢圓</span>
+      </button>
+
+      <div class="side-label">顏色</div>
+      <div class="color-row" id="colorRow"></div>
+
+      <div class="side-label size-tools">大細</div>
+      <div class="tool-row size-tools">
+        <button type="button" class="tool-btn" data-size="S">小</button>
+        <button type="button" class="tool-btn on" data-size="M">中</button>
+        <button type="button" class="tool-btn" data-size="L">大</button>
+      </div>
+
+      <div class="side-label rot-tools">轉動</div>
+      <div class="tool-row rot-tools">
+        <button type="button" class="tool-btn" id="btnRotL">↺ 90°</button>
+        <button type="button" class="tool-btn" id="btnRotR">↻ 90°</button>
+      </div>
+
+      <div class="side-label wh-tools">長／闊</div>
+      <div class="tool-row wh-tools">
+        <button type="button" class="tool-btn" id="btnWider">變長</button>
+        <button type="button" class="tool-btn" id="btnTaller">變高</button>
+        <button type="button" class="tool-btn" id="btnThinner">變窄</button>
+        <button type="button" class="tool-btn" id="btnShorter">變矮</button>
+      </div>
+
+      <div class="side-label">清理</div>
+      <div class="tool-row">
+        <button type="button" class="tool-btn danger" id="btnDel">刪除</button>
+        <button type="button" class="tool-btn danger" id="btnClear">清空</button>
+      </div>
+    </aside>
+
+    <div id="stage-wrap">
+      <div id="task-bar">
+        <div id="task-preview"></div>
+        <div id="task-text">任務</div>
+        <button type="button" id="task-check">檢查 ✓</button>
+      </div>
+      <div id="canvas-area" class="grid-on"></div>
+    </div>
+  </div>
+  <div class="footer">
+    <img src="assets/puichi-logo.png" alt="">
+    <span>將軍澳培智學校電腦科／數學 · © <span class="yr"></span></span>
+  </div>
+</section>
+
+<!-- clear confirm -->
+<div class="overlay" id="clearModal">
+  <div class="modal">
+    <h2>全部清空？</h2>
+    <p>圖形會冇晒，確定？</p>
+    <div class="row">
+      <button type="button" class="big no" id="clearNo">唔好</button>
+      <button type="button" class="big yes" id="clearYes">清空</button>
+    </div>
+  </div>
+</div>
+
+<!-- task done -->
+<div class="overlay" id="doneModal">
+  <div class="modal">
+    <h2 id="doneTitle">做得好！</h2>
+    <p id="doneMsg">星星送你</p>
+    <div class="row">
+      <button type="button" class="big go" id="doneNext">下一關</button>
+      <button type="button" class="big no" id="doneCert">證書</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="cert-print-root" aria-hidden="true">
+  <div class="cert-sheet" id="certSheet">
+    <img src="assets/puichi-logo.png" alt="" width="72" height="72">
+    <h2 id="certTitle">形狀工作台證書</h2>
+    <div class="meta" id="certName">同學</div>
+    <div class="meta" id="certTier">金牌</div>
+    <div class="meta" id="certDetail">跟做任務完成</div>
+    <div class="meta">將軍澳培智學校</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SAVE_KEY = 'sen-shape-studio-v1';
+  var MUTE_KEY = 'sen-shape-studio-mute';
+  var GRID = 40;
+  var COLORS = [
+    { id: 'red', cls: 'fill-red', bg: 'bg-red', say: '紅色' },
+    { id: 'orange', cls: 'fill-orange', bg: 'bg-orange', say: '橙色' },
+    { id: 'yellow', cls: 'fill-yellow', bg: 'bg-yellow', say: '黃色' },
+    { id: 'green', cls: 'fill-green', bg: 'bg-green', say: '綠色' },
+    { id: 'blue', cls: 'fill-blue', bg: 'bg-blue', say: '藍色' },
+    { id: 'purple', cls: 'fill-purple', bg: 'bg-purple', say: '紫色' }
+  ];
+  var SIZE_MAP = { S: 0.65, M: 1, L: 1.45 };
+  var BASE = {
+    triangle: { w: 160, h: 140 },
+    rect: { w: 200, h: 110 },
+    square: { w: 150, h: 150 },
+    circle: { w: 150, h: 150 },
+    ellipse: { w: 200, h: 120 }
+  };
+  var IDS = [
+    { id: 'star', name: '星星', emoji: '⭐', color: '#fde68a' },
+    { id: 'moon', name: '月亮', emoji: '🌙', color: '#c7d2fe' },
+    { id: 'sun', name: '太陽', emoji: '☀️', color: '#fed7aa' },
+    { id: 'cloud', name: '雲仔', emoji: '☁️', color: '#e0f2fe' },
+    { id: 'leaf', name: '樹葉', emoji: '🍃', color: '#bbf7d0' },
+    { id: 'flower', name: '小花', emoji: '🌸', color: '#fce7f3' },
+    { id: 'fish', name: '小魚', emoji: '🐟', color: '#bae6fd' },
+    { id: 'cat', name: '貓咪', emoji: '🐱', color: '#fde68a' }
+  ];
+
+  /* 跟做任務：粗匹配 type+color+sizeBand */
+  var TASKS = [
+    { id: 1, title: '整一個紅色圓形', need: [{ type: 'circle', color: 'red' }] },
+    { id: 2, title: '整一個藍色正方形', need: [{ type: 'square', color: 'blue' }] },
+    { id: 3, title: '整一個黃色三角形', need: [{ type: 'triangle', color: 'yellow' }] },
+    { id: 4, title: '綠色長方形 + 細紅色圓', need: [
+      { type: 'rect', color: 'green' },
+      { type: 'circle', color: 'red', size: 'S' }
+    ]},
+    { id: 5, title: '大紫色橢圓 + 橙色正方形', need: [
+      { type: 'ellipse', color: 'purple', size: 'L' },
+      { type: 'square', color: 'orange' }
+    ]}
+  ];
+
+  var state = {
+    player: null,
+    level: 'beginner', // beginner | mid | high
+    mode: 'free', // free | task | plot
+    color: 'red',
+    size: 'M',
+    selected: null,
+    z: 10,
+    gridOn: true,
+    snap: true,
+    taskIdx: 0,
+    mistakes: 0,
+    plotPts: [],
+    speakMuted: false,
+    drag: null
+  };
+
+  var canvas = document.getElementById('canvas-area');
+  var yueVoice = null;
+
+  /* ---------- utils ---------- */
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(function () { t.classList.remove('on'); }, 1600);
+  }
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('on'); });
+    $(id).classList.add('on');
+  }
+  function yearFill() {
+    document.querySelectorAll('.yr').forEach(function (el) {
+      el.textContent = String(new Date().getFullYear());
+    });
+  }
+  function refreshYueVoice() {
+    if (!window.speechSynthesis) return null;
+    var vs = window.speechSynthesis.getVoices() || [];
+    yueVoice = vs.find(function (v) { return /zh-HK|yue|cantonese/i.test(v.lang + v.name); })
+      || vs.find(function (v) { return /zh-TW|zh-CN|chinese/i.test(v.lang + v.name); })
+      || null;
+    return yueVoice;
+  }
+  function speakYue(text) {
+    var t = (text || '').toString().trim();
+    if (!t || state.speakMuted || !window.speechSynthesis) return false;
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(t);
+    var v = yueVoice || refreshYueVoice();
+    if (v) { u.voice = v; u.lang = v.lang || 'zh-HK'; }
+    else u.lang = 'zh-HK';
+    u.rate = 0.92;
+    try { window.speechSynthesis.speak(u); return true; } catch (e2) { return false; }
+  }
+  function setMuted(on) {
+    state.speakMuted = !!on;
+    try { localStorage.setItem(MUTE_KEY, state.speakMuted ? '1' : '0'); } catch (e) {}
+    ['btnMute', 'btnMuteBoot'].forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      b.textContent = state.speakMuted ? '🔇' : '🔊';
+    });
+  }
+  function snapVal(v) {
+    if (!state.snap || !state.gridOn) return v;
+    return Math.round(v / GRID) * GRID;
+  }
+  function colorById(id) {
+    return COLORS.find(function (c) { return c.id === id; }) || COLORS[0];
+  }
+  function sizeLabel(s) { return s === 'S' ? '小' : s === 'L' ? '大' : '中'; }
+
+  /* ---------- identity / boot ---------- */
+  function buildIds() {
+    var grid = $('idGrid');
+    grid.innerHTML = '';
+    IDS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'id-card';
+      b.innerHTML = '<div class="av" style="background:' + p.color + '">' + p.emoji + '</div><div class="name">' + p.name + '</div>';
+      b.addEventListener('click', function () {
+        state.player = p;
+        speakYue(p.name);
+        showScreen('boot-lvl');
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  document.querySelectorAll('.lvl-card').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.level = btn.getAttribute('data-lvl');
+      speakYue(btn.querySelector('.name').textContent);
+      // plot only high
+      var plot = $('modePlotCard');
+      if (plot) plot.style.display = state.level === 'high' ? '' : 'none';
+      showScreen('boot-mode');
+    });
+  });
+
+  document.querySelectorAll('.mode-card').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.mode = btn.getAttribute('data-mode');
+      speakYue(btn.querySelector('.name').textContent);
+      enterStudio();
+    });
+  });
+
+  $('btnBackId').addEventListener('click', function () { showScreen('boot-id'); });
+  $('btnBackLvl').addEventListener('click', function () { showScreen('boot-lvl'); });
+  $('btnHome').addEventListener('click', function () {
+    clearCanvas(true);
+    showScreen('boot-id');
+  });
+
+  /* ---------- studio enter ---------- */
+  function enterStudio() {
+    document.body.classList.remove('lvl-beginner', 'lvl-mid', 'lvl-high', 'mode-plot', 'mode-free', 'mode-task');
+    document.body.classList.add('lvl-' + state.level, 'mode-' + state.mode);
+
+    // defaults: 初 grid+snap on; 中/高 keep grid on unless toggled
+    state.gridOn = true;
+    state.snap = state.level === 'beginner' ? true : true;
+    applyGrid();
+
+    $('whoPill').textContent = (state.player && state.player.name) || '同學';
+    $('lvlPill').textContent = state.level === 'beginner' ? '初' : state.level === 'mid' ? '中' : '高';
+    $('studioTitle').textContent =
+      state.mode === 'task' ? '跟做任務' :
+      state.mode === 'plot' ? '點格畫三角' : '自由拼砌';
+
+    clearCanvas(true);
+    state.taskIdx = 0;
+    state.mistakes = 0;
+    state.plotPts = [];
+
+    if (state.mode === 'task') {
+      $('task-bar').classList.add('on');
+      renderTask();
+    } else {
+      $('task-bar').classList.remove('on');
+    }
+
+    showScreen('studio');
+    persist();
+  }
+
+  function applyGrid() {
+    canvas.classList.toggle('grid-on', state.gridOn);
+    $('btnGridToggle').classList.toggle('on', state.gridOn);
+  }
+
+  $('btnGridToggle').addEventListener('click', function () {
+    state.gridOn = !state.gridOn;
+    // 初：方格關都保持唔強制 snap off if no grid
+    state.snap = state.gridOn;
+    applyGrid();
+    speakYue(state.gridOn ? '方格開' : '方格關');
+  });
+
+  /* ---------- colors / size UI ---------- */
+  function buildColors() {
+    var row = $('colorRow');
+    row.innerHTML = '';
+    COLORS.forEach(function (c) {
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'color-dot ' + c.bg + (c.id === state.color ? ' on' : '');
+      d.title = c.say;
+      d.addEventListener('click', function () {
+        state.color = c.id;
+        row.querySelectorAll('.color-dot').forEach(function (x) { x.classList.remove('on'); });
+        d.classList.add('on');
+        speakYue(c.say);
+        if (state.selected) applyColor(state.selected, c.id);
+      });
+      row.appendChild(d);
+    });
+  }
+
+  document.querySelectorAll('[data-size]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.size = btn.getAttribute('data-size');
+      document.querySelectorAll('[data-size]').forEach(function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      speakYue(sizeLabel(state.size));
+      if (state.selected) applySize(state.selected, state.size);
+    });
+  });
+
+  /* ---------- shape SVG builders ---------- */
+  function triPoints(w, h) {
+    return [w / 2, 4, w - 4, h - 4, 4, h - 4].join(',');
+  }
+  function shapeInnerSVG(type, w, h, colorCls) {
+    if (type === 'triangle') {
+      return '<polygon class="svg-shape ' + colorCls + '" points="' + triPoints(w, h) + '"/>';
+    }
+    if (type === 'rect' || type === 'square') {
+      return '<rect class="svg-shape ' + colorCls + '" x="2" y="2" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="4"/>';
+    }
+    if (type === 'circle') {
+      var r = Math.min(w, h) / 2 - 2;
+      return '<circle class="svg-shape ' + colorCls + '" cx="' + (w / 2) + '" cy="' + (h / 2) + '" r="' + r + '"/>';
+    }
+    if (type === 'ellipse') {
+      return '<ellipse class="svg-shape ' + colorCls + '" cx="' + (w / 2) + '" cy="' + (h / 2) + '" rx="' + (w / 2 - 2) + '" ry="' + (h / 2 - 2) + '"/>';
+    }
+    return '';
+  }
+
+  function dimsFor(type, size, wMul, hMul) {
+    var b = BASE[type];
+    var s = SIZE_MAP[size] || 1;
+    var w = Math.round(b.w * s * (wMul || 1));
+    var h = Math.round(b.h * s * (hMul || 1));
+    if (type === 'square' || type === 'circle') {
+      var m = Math.max(w, h);
+      w = h = m;
+    }
+    w = Math.max(40, w);
+    h = Math.max(40, h);
+    return { w: w, h: h };
+  }
+
+  function addShape(type, opts) {
+    opts = opts || {};
+    var color = opts.color || state.color;
+    var size = opts.size || (state.level === 'beginner' ? 'L' : state.size);
+    var wMul = opts.wMul || 1;
+    var hMul = opts.hMul || 1;
+    var d = dimsFor(type, size, wMul, hMul);
+    var colorCls = colorById(color).cls;
+
+    var el = document.createElement('div');
+    el.className = 'shape-el';
+    el.dataset.type = type;
+    el.dataset.color = color;
+    el.dataset.size = size;
+    el.dataset.rot = '0';
+    el.dataset.wMul = String(wMul);
+    el.dataset.hMul = String(hMul);
+    el.style.width = d.w + 'px';
+    el.style.height = d.h + 'px';
+    el.style.zIndex = String(++state.z);
+
+    var left = opts.left != null ? opts.left : 80 + Math.random() * 40;
+    var top = opts.top != null ? opts.top : 80 + Math.random() * 40;
+    if (state.mode !== 'plot') {
+      left = snapVal(left);
+      top = snapVal(top);
+    }
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+
+    el.innerHTML =
+      '<svg width="' + d.w + '" height="' + d.h + '" viewBox="0 0 ' + d.w + ' ' + d.h + '">' +
+      shapeInnerSVG(type, d.w, d.h, colorCls) +
+      '</svg>' +
+      (type === 'triangle'
+        ? '<div class="vtx" data-i="0"></div><div class="vtx" data-i="1"></div><div class="vtx" data-i="2"></div>'
+        : '');
+
+    // store triangle verts in % of box for high-edit
+    if (type === 'triangle') {
+      el._verts = [
+        { x: d.w / 2, y: 4 },
+        { x: d.w - 4, y: d.h - 4 },
+        { x: 4, y: d.h - 4 }
+      ];
+      placeVerts(el);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.classList.contains('vtx')) return;
+      startDragShape(e, el);
+    });
+
+    el.querySelectorAll('.vtx').forEach(function (vtx) {
+      vtx.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        startDragVtx(e, el, parseInt(vtx.getAttribute('data-i'), 10));
+      });
+    });
+
+    canvas.appendChild(el);
+    selectShape(el);
+    return el;
+  }
+
+  function placeVerts(el) {
+    var verts = el._verts || [];
+    var nodes = el.querySelectorAll('.vtx');
+    nodes.forEach(function (n, i) {
+      var v = verts[i];
+      if (!v) return;
+      n.style.left = v.x + 'px';
+      n.style.top = v.y + 'px';
+    });
+  }
+
+  function rebuildSVG(el) {
+    var type = el.dataset.type;
+    var w = parseInt(el.style.width, 10);
+    var h = parseInt(el.style.height, 10);
+    var colorCls = colorById(el.dataset.color).cls;
+    var svg = el.querySelector('svg');
+    if (type === 'triangle' && el._verts) {
+      var pts = el._verts.map(function (v) { return v.x + ',' + v.y; }).join(' ');
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.innerHTML = '<polygon class="svg-shape ' + colorCls + '" points="' + pts + '"/>';
+      placeVerts(el);
+    } else {
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.innerHTML = shapeInnerSVG(type, w, h, colorCls);
+    }
+  }
+
+  function applyColor(el, colorId) {
+    el.dataset.color = colorId;
+    rebuildSVG(el);
+  }
+  function applySize(el, size) {
+    el.dataset.size = size;
+    var d = dimsFor(el.dataset.type, size, parseFloat(el.dataset.wMul) || 1, parseFloat(el.dataset.hMul) || 1);
+    el.style.width = d.w + 'px';
+    el.style.height = d.h + 'px';
+    if (el.dataset.type === 'triangle') {
+      el._verts = [
+        { x: d.w / 2, y: 4 },
+        { x: d.w - 4, y: d.h - 4 },
+        { x: 4, y: d.h - 4 }
+      ];
+    }
+    rebuildSVG(el);
+    applyTransform(el);
+  }
+  function applyTransform(el) {
+    var rot = parseInt(el.dataset.rot || '0', 10);
+    el.style.transform = 'rotate(' + rot + 'deg)';
+  }
+
+  function selectShape(el) {
+    if (state.selected) state.selected.classList.remove('selected');
+    state.selected = el;
+    if (el) {
+      el.classList.add('selected');
+      state.color = el.dataset.color;
+      state.size = el.dataset.size || 'M';
+      document.querySelectorAll('#colorRow .color-dot').forEach(function (d, i) {
+        d.classList.toggle('on', COLORS[i].id === state.color);
+      });
+      document.querySelectorAll('[data-size]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-size') === state.size);
+      });
+    }
+  }
+
+  /* ---------- drag ---------- */
+  function ptr(e) {
+    return { x: e.clientX, y: e.clientY };
+  }
+  function startDragShape(e, el) {
+    e.preventDefault();
+    selectShape(el);
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = ptr(e);
+    var rect = canvas.getBoundingClientRect();
+    state.drag = {
+      kind: 'shape',
+      el: el,
+      ox: p.x - rect.left - el.offsetLeft,
+      oy: p.y - rect.top - el.offsetTop
+    };
+  }
+  function startDragVtx(e, el, idx) {
+    e.preventDefault();
+    selectShape(el);
+    try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+    state.drag = { kind: 'vtx', el: el, idx: idx };
+  }
+
+  function onMove(e) {
+    if (!state.drag) return;
+    e.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var p = ptr(e);
+    var x = p.x - rect.left;
+    var y = p.y - rect.top;
+    if (state.drag.kind === 'shape') {
+      var el = state.drag.el;
+      var left = x - state.drag.ox;
+      var top = y - state.drag.oy;
+      left = Math.max(-20, Math.min(left, rect.width - 40));
+      top = Math.max(-20, Math.min(top, rect.height - 40));
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+    } else if (state.drag.kind === 'vtx') {
+      var el2 = state.drag.el;
+      var lx = x - el2.offsetLeft;
+      var ly = y - el2.offsetTop;
+      lx = Math.max(4, Math.min(lx, el2.offsetWidth - 4));
+      ly = Math.max(4, Math.min(ly, el2.offsetHeight - 4));
+      if (state.snap && state.gridOn) {
+        // snap relative awkwardly — skip fine snap inside box
+      }
+      el2._verts[state.drag.idx] = { x: lx, y: ly };
+      rebuildSVG(el2);
+    }
+  }
+  function onUp() {
+    if (!state.drag) return;
+    if (state.drag.kind === 'shape') {
+      var el = state.drag.el;
+      el.style.left = snapVal(el.offsetLeft) + 'px';
+      el.style.top = snapVal(el.offsetTop) + 'px';
+    }
+    state.drag = null;
+  }
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.target !== canvas) return;
+    if (state.mode === 'plot') {
+      handlePlotClick(e);
+      return;
+    }
+    selectShape(null);
+  });
+
+  /* ---------- plot triangle mode ---------- */
+  function handlePlotClick(e) {
+    var rect = canvas.getBoundingClientRect();
+    var x = snapVal(e.clientX - rect.left);
+    var y = snapVal(e.clientY - rect.top);
+    state.plotPts.push({ x: x, y: y });
+    var dot = document.createElement('div');
+    dot.className = 'plot-dot';
+    dot.style.left = x + 'px';
+    dot.style.top = y + 'px';
+    canvas.appendChild(dot);
+    speakYue(String(state.plotPts.length));
+    if (state.plotPts.length >= 3) {
+      var pts = state.plotPts.slice(0, 3);
+      state.plotPts = [];
+      // clear dots
+      canvas.querySelectorAll('.plot-dot').forEach(function (d) { d.remove(); });
+      // bounding box
+      var xs = pts.map(function (p) { return p.x; });
+      var ys = pts.map(function (p) { return p.y; });
+      var minX = Math.min.apply(null, xs);
+      var minY = Math.min.apply(null, ys);
+      var maxX = Math.max.apply(null, xs);
+      var maxY = Math.max.apply(null, ys);
+      var w = Math.max(GRID * 2, maxX - minX);
+      var h = Math.max(GRID * 2, maxY - minY);
+      var el = addShape('triangle', {
+        left: minX, top: minY, color: state.color, size: 'M', wMul: 1, hMul: 1
+      });
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      el._verts = pts.map(function (p) {
+        return { x: p.x - minX, y: p.y - minY };
+      });
+      rebuildSVG(el);
+      speakYue('三角形');
+      toast('三角形做好喇');
+    }
+  }
+
+  /* ---------- toolbar actions ---------- */
+  document.querySelectorAll('.shape-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.mode === 'plot') return;
+      var type = btn.getAttribute('data-type');
+      var say = btn.getAttribute('data-say');
+      addShape(type);
+      speakYue(say);
+    });
+  });
+
+  $('btnRotL').addEventListener('click', function () { rotateSel(-90); });
+  $('btnRotR').addEventListener('click', function () { rotateSel(90); });
+  function rotateSel(step) {
+    if (!state.selected) { toast('先揀一個圖形'); return; }
+    var r = (parseInt(state.selected.dataset.rot || '0', 10) + step) % 360;
+    state.selected.dataset.rot = String(r);
+    applyTransform(state.selected);
+    speakYue('轉');
+  }
+
+  function bumpMul(axis, delta) {
+    if (!state.selected) { toast('先揀一個圖形'); return; }
+    var el = state.selected;
+    var type = el.dataset.type;
+    if (type === 'square' || type === 'circle') {
+      // scale size tier instead
+      var order = ['S', 'M', 'L'];
+      var i = order.indexOf(el.dataset.size || 'M');
+      i = Math.max(0, Math.min(2, i + (delta > 0 ? 1 : -1)));
+      applySize(el, order[i]);
+      return;
+    }
+    if (axis === 'w') {
+      el.dataset.wMul = String(Math.max(0.5, Math.min(2.2, (parseFloat(el.dataset.wMul) || 1) + delta)));
+    } else {
+      el.dataset.hMul = String(Math.max(0.5, Math.min(2.2, (parseFloat(el.dataset.hMul) || 1) + delta)));
+    }
+    applySize(el, el.dataset.size || 'M');
+  }
+  $('btnWider').addEventListener('click', function () { bumpMul('w', 0.15); speakYue('變長'); });
+  $('btnThinner').addEventListener('click', function () { bumpMul('w', -0.15); speakYue('變窄'); });
+  $('btnTaller').addEventListener('click', function () { bumpMul('h', 0.15); speakYue('變高'); });
+  $('btnShorter').addEventListener('click', function () { bumpMul('h', -0.15); speakYue('變矮'); });
+
+  $('btnDel').addEventListener('click', function () {
+    if (!state.selected) { toast('先揀一個圖形'); return; }
+    state.selected.remove();
+    state.selected = null;
+    speakYue('刪除');
+  });
+
+  $('btnClear').addEventListener('click', function () {
+    $('clearModal').classList.add('on');
+  });
+  $('clearNo').addEventListener('click', function () {
+    $('clearModal').classList.remove('on');
+  });
+  $('clearYes').addEventListener('click', function () {
+    $('clearModal').classList.remove('on');
+    clearCanvas(false);
+    speakYue('清空');
+  });
+
+  function clearCanvas(silent) {
+    canvas.innerHTML = '';
+    state.selected = null;
+    state.plotPts = [];
+    if (!silent && state.mode === 'task') renderTask();
+  }
+
+  /* ---------- tasks ---------- */
+  function renderTask() {
+    var task = TASKS[state.taskIdx];
+    if (!task) {
+      finishAllTasks();
+      return;
+    }
+    $('task-text').textContent = '第' + task.id + '關 · ' + task.title;
+    var prev = $('task-preview');
+    prev.innerHTML = '';
+    // mini preview
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 88 64');
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    task.need.forEach(function (n, i) {
+      var c = colorById(n.color).cls.replace('fill-', '');
+      var fill = ({
+        red: '#ef4444', orange: '#f97316', yellow: '#eab308',
+        green: '#22c55e', blue: '#3b82f6', purple: '#a855f7'
+      })[n.color];
+      var ox = 12 + i * 30;
+      var oy = 18;
+      var sc = n.size === 'S' ? 0.7 : n.size === 'L' ? 1.2 : 1;
+      if (n.type === 'circle') {
+        var ci = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        ci.setAttribute('cx', ox + 14); ci.setAttribute('cy', oy + 14);
+        ci.setAttribute('r', 12 * sc); ci.setAttribute('fill', fill);
+        svg.appendChild(ci);
+      } else if (n.type === 'square') {
+        var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', ox); r.setAttribute('y', oy);
+        r.setAttribute('width', 24 * sc); r.setAttribute('height', 24 * sc);
+        r.setAttribute('fill', fill); svg.appendChild(r);
+      } else if (n.type === 'rect') {
+        var r2 = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r2.setAttribute('x', ox - 4); r2.setAttribute('y', oy + 4);
+        r2.setAttribute('width', 32 * sc); r2.setAttribute('height', 18 * sc);
+        r2.setAttribute('fill', fill); svg.appendChild(r2);
+      } else if (n.type === 'ellipse') {
+        var elp = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        elp.setAttribute('cx', ox + 14); elp.setAttribute('cy', oy + 14);
+        elp.setAttribute('rx', 16 * sc); elp.setAttribute('ry', 10 * sc);
+        elp.setAttribute('fill', fill); svg.appendChild(elp);
+      } else if (n.type === 'triangle') {
+        var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        var s = 24 * sc;
+        poly.setAttribute('points',
+          (ox + s / 2) + ',' + oy + ' ' + (ox + s) + ',' + (oy + s) + ' ' + ox + ',' + (oy + s));
+        poly.setAttribute('fill', fill); svg.appendChild(poly);
+      }
+    });
+    prev.appendChild(svg);
+    speakYue(task.title);
+  }
+
+  function shapesSnapshot() {
+    return Array.prototype.map.call(canvas.querySelectorAll('.shape-el'), function (el) {
+      return {
+        type: el.dataset.type,
+        color: el.dataset.color,
+        size: el.dataset.size || 'M'
+      };
+    });
+  }
+
+  function matchTask(task, shapes) {
+    var pool = shapes.slice();
+    for (var i = 0; i < task.need.length; i++) {
+      var need = task.need[i];
+      var idx = pool.findIndex(function (s) {
+        if (s.type !== need.type) return false;
+        if (s.color !== need.color) return false;
+        if (need.size && s.size !== need.size) return false;
+        return true;
+      });
+      if (idx < 0) return false;
+      pool.splice(idx, 1);
+    }
+    return true;
+  }
+
+  $('task-check').addEventListener('click', function () {
+    var task = TASKS[state.taskIdx];
+    if (!task) return;
+    var ok = matchTask(task, shapesSnapshot());
+    if (ok) {
+      speakYue('啱喇');
+      toast('✅ 啱喇！');
+      state.taskIdx += 1;
+      if (state.taskIdx >= TASKS.length) {
+        finishAllTasks();
+      } else {
+        clearCanvas(true);
+        renderTask();
+      }
+    } else {
+      state.mistakes += 1;
+      // 答錯指錯處
+      var missing = [];
+      task.need.forEach(function (n) {
+        var hit = shapesSnapshot().some(function (s) {
+          return s.type === n.type && s.color === n.color && (!n.size || s.size === n.size);
+        });
+        if (!hit) {
+          var tname = ({
+            triangle: '三角形', rect: '長方形', square: '正方形',
+            circle: '圓形', ellipse: '橢圓形'
+          })[n.type];
+          var cname = colorById(n.color).say;
+          var sn = n.size ? sizeLabel(n.size) : '';
+          missing.push(cname + sn + tname);
+        }
+      });
+      var msg = missing.length ? ('未夠：' + missing.join('、')) : '再對對顏色同大細';
+      toast('❌ ' + msg);
+      speakYue('再試');
+    }
+    persist();
+  });
+
+  function finishAllTasks() {
+    var tier = state.mistakes === 0 ? '金' : state.mistakes <= 2 ? '銀' : '銅';
+    $('doneTitle').textContent = '全部完成！';
+    $('doneMsg').textContent = (state.player ? state.player.name : '同學') +
+      ' · ' + tier + '牌 · 錯 ' + state.mistakes + ' 次';
+    $('doneNext').textContent = '再玩自由';
+    $('doneModal').classList.add('on');
+    speakYue('全部完成');
+  }
+
+  $('doneNext').addEventListener('click', function () {
+    $('doneModal').classList.remove('on');
+    state.mode = 'free';
+    enterStudio();
+  });
+  $('doneCert').addEventListener('click', function () {
+    $('doneModal').classList.remove('on');
+    showCert();
+  });
+
+  function showCert() {
+    var tier = state.mistakes === 0 ? '金牌' : state.mistakes <= 2 ? '銀牌' : '銅牌';
+    var sheet = $('certSheet');
+    sheet.classList.remove('silver', 'bronze');
+    if (tier === '銀牌') sheet.classList.add('silver');
+    if (tier === '銅牌') sheet.classList.add('bronze');
+    $('certName').textContent = (state.player && state.player.name) || '同學';
+    $('certTier').textContent = tier;
+    $('certDetail').textContent = '跟做任務 · 錯 ' + state.mistakes + ' 次';
+    $('cert-print-root').classList.add('show');
+    setTimeout(function () {
+      window.print();
+      $('cert-print-root').classList.remove('show');
+    }, 300);
+  }
+
+  /* ---------- persist ---------- */
+  function persist() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        playerId: state.player && state.player.id,
+        level: state.level,
+        mode: state.mode,
+        mistakes: state.mistakes,
+        taskIdx: state.taskIdx
+      }));
+    } catch (e) {}
+  }
+
+  /* ---------- mute ---------- */
+  ['btnMute', 'btnMuteBoot'].forEach(function (id) {
+    var b = $(id);
+    if (!b) return;
+    b.addEventListener('click', function () {
+      setMuted(!state.speakMuted);
+      toast(state.speakMuted ? '已靜音' : '已開聲');
+    });
+  });
+
+  /* ---------- block context menu ---------- */
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------- boot ---------- */
+  yearFill();
+  buildIds();
+  buildColors();
+  try {
+    state.speakMuted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch (e) {}
+  setMuted(state.speakMuted);
+  if (window.speechSynthesis) {
+    refreshYueVoice();
+    window.speechSynthesis.onvoiceschanged = refreshYueVoice;
+  }
+
+  // expose smoke hooks
+  window.__senShape = {
+    addShape: addShape,
+    state: state,
+    matchTask: matchTask,
+    TASKS: TASKS,
+    enterStudio: enterStudio
+  };
+})();
+</script>
+</body>
+</html>
